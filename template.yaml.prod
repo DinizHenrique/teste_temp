@@ -1,0 +1,1263 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  app_chatbot
+
+# Create stack with existing resources; https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/resource-import-new-stack.html
+# Deletion/Update Policies: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-product-attribute-reference.html
+# More info about Globals: https://github.com/awslabs/serverless-application-model/blob/master/docs/globals.rst
+# More info about Function Resource: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#awsserverlessfunction
+# Timeout problems: #https://github.com/aws/serverless-application-model/issues/1424
+
+Globals:
+  Function:
+      Handler: lambda_function.lambda_handler
+
+Resources:
+  ProducaoSAMAdicionaClientesWApp:
+    Type: AWS::Serverless::Function
+    DeletionPolicy: RetainExceptOnCreate
+    Properties:
+      FunctionName: producao_SAM_AdicionaClientesWApp
+      CodeUri: AdicionaClientesWApp/
+      Description: ''
+      MemorySize: 512
+      Timeout: 540
+      Handler: lambda_function.lambda_handler
+      Runtime: python3.11
+      Architectures:
+        - arm64
+      EphemeralStorage:
+        Size: 512
+      EventInvokeConfig:
+        MaximumEventAgeInSeconds: 21600
+        MaximumRetryAttempts: 0
+      Layers:
+        - !Ref ProducaoSAMCodigoComumWApp
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_DependenciesWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_OpenAIWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:336392948345:layer:AWSSDKPandas-Python311-Arm64:16
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_SQLAlchemyWApp:1
+      PackageType: Zip
+      Policies:
+        - Statement:
+            - Sid: BotGPTLambda
+              Effect: Allow
+              Action:
+                - ec2:CreateNetworkInterface
+                - ec2:DescribeInstances
+                - ec2:DescribeNetworkInterfaces
+                - ec2:DeleteNetworkInterface
+                - ec2:AttachNetworkInterface
+                - lambda:ListFunctionEventInvokeConfigs
+                - lambda:GetFunctionEventInvokeConfig
+                - lambda:DeleteFunctionEventInvokeConfig
+                - lambda:InvokeAsync
+                - lambda:InvokeFunction
+                - lambda:InvokeFunctionUrl
+                - lambda:PutFunctionEventInvokeConfig
+                - lambda:UpdateFunctionEventInvokeConfig
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: '*'
+      SnapStart:
+        ApplyOn: None
+      Events:
+        ImportarClientes:
+          Type: Schedule
+          Properties:
+            Schedule: cron(0/10 0-23 ? * MON-FRI *)
+            Description: Importa clientes enviados para contato com o BOT
+            Enabled: True
+        ImportarClientesSabado:
+          Type: Schedule
+          Properties:
+            Schedule: cron(0/10 0-23 ? * SAT,SUN *)
+            Description: Importa clientes enviados para contato com o BOT no final de semana
+            Enabled: True
+      RuntimeManagementConfig:
+        UpdateRuntimeOn: Auto
+
+  ProducaoSAMAdicionaClientesBatchWApp:
+    Type: AWS::Serverless::Function
+    DeletionPolicy: RetainExceptOnCreate
+    Properties:
+      FunctionName: producao_SAM_AdicionaClientesBatchWApp
+      CodeUri: AdicionaClientesBatchWApp/
+      Description: ''
+      MemorySize: 128
+      Timeout: 900
+      Handler: lambda_function.lambda_handler
+      Runtime: python3.11
+      Architectures:
+        - arm64
+      EphemeralStorage:
+        Size: 512
+      EventInvokeConfig:
+        MaximumEventAgeInSeconds: 21600
+        MaximumRetryAttempts: 2
+      Layers:
+        - !Ref ProducaoSAMCodigoComumWApp
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_DependenciesWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_OpenAIWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:336392948345:layer:AWSSDKPandas-Python311-Arm64:16
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_SQLAlchemyWApp:1
+      PackageType: Zip
+      Policies:
+        - Statement:
+            - Sid: BotGPTLambda
+              Effect: Allow
+              Action:
+                - ec2:CreateNetworkInterface
+                - ec2:DescribeInstances
+                - ec2:DescribeNetworkInterfaces
+                - ec2:DeleteNetworkInterface
+                - ec2:AttachNetworkInterface
+                - lambda:ListFunctionEventInvokeConfigs
+                - lambda:GetFunctionEventInvokeConfig
+                - lambda:DeleteFunctionEventInvokeConfig
+                - lambda:InvokeAsync
+                - lambda:InvokeFunction
+                - lambda:InvokeFunctionUrl
+                - lambda:PutFunctionEventInvokeConfig
+                - lambda:UpdateFunctionEventInvokeConfig
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: '*'
+      SnapStart:
+        ApplyOn: None
+      RuntimeManagementConfig:
+        UpdateRuntimeOn: Auto
+
+  ProducaoSAMChecaValidadeHSMWApp:
+    Type: AWS::Serverless::Function
+    DeletionPolicy: RetainExceptOnCreate
+    Properties:
+      FunctionName: producao_SAM_ChecaValidadeHSMWApp
+      CodeUri: ChecaValidadeHSMWApp/
+      Description: ''
+      MemorySize: 128
+      Timeout: 663
+      Handler: lambda_function.lambda_handler
+      Runtime: python3.11
+      Architectures:
+        - arm64
+      EphemeralStorage:
+        Size: 512
+      EventInvokeConfig:
+        MaximumEventAgeInSeconds: 21600
+        MaximumRetryAttempts: 2
+      Layers:
+        - !Ref ProducaoSAMCodigoComumWApp
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_DependenciesWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_OpenAIWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:336392948345:layer:AWSSDKPandas-Python311-Arm64:16
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_SQLAlchemyWApp:1
+      PackageType: Zip
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: '*'
+      SnapStart:
+        ApplyOn: None
+      RuntimeManagementConfig:
+        UpdateRuntimeOn: Auto
+
+  ProducaoSAMDisparoWApp:
+    Type: AWS::Serverless::Function
+    DeletionPolicy: RetainExceptOnCreate
+    Properties:
+      FunctionName: producao_SAM_DisparoWApp
+      CodeUri: DisparoWApp/
+      Description: ''
+      MemorySize: 1024
+      Timeout: 540
+      Handler: lambda_function.lambda_handler
+      Runtime: python3.11
+      Architectures:
+        - arm64
+      EphemeralStorage:
+        Size: 512
+      EventInvokeConfig:
+        MaximumEventAgeInSeconds: 21600
+        MaximumRetryAttempts: 0
+      Layers:
+        - !Ref ProducaoSAMCodigoComumWApp
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_DependenciesWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_OpenAIWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:336392948345:layer:AWSSDKPandas-Python311-Arm64:16
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_SQLAlchemyWApp:1
+      PackageType: Zip
+      Policies:
+        - Statement:
+            - Sid: BotGPTLambda
+              Effect: Allow
+              Action:
+                - ec2:CreateNetworkInterface
+                - ec2:DescribeInstances
+                - ec2:DescribeNetworkInterfaces
+                - ec2:DeleteNetworkInterface
+                - ec2:AttachNetworkInterface
+                - lambda:ListFunctionEventInvokeConfigs
+                - lambda:GetFunctionEventInvokeConfig
+                - lambda:DeleteFunctionEventInvokeConfig
+                - lambda:InvokeAsync
+                - lambda:InvokeFunction
+                - lambda:InvokeFunctionUrl
+                - lambda:PutFunctionEventInvokeConfig
+                - lambda:UpdateFunctionEventInvokeConfig
+              Resource: '*'
+            - Action:
+                - sqs:*
+              Effect: Allow
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: '*'
+      SnapStart:
+        ApplyOn: None
+      Events:
+        DisparoHSMNoShow:
+          Type: Schedule
+          Properties:
+            Schedule: cron(0/10 0-23 ? * MON-FRI *)
+            Description: Disparo de mensagem incial para o BOT de no-show
+            Enabled: True
+        DisparoHSMSabado:
+          Type: Schedule
+          Properties:
+            Schedule: cron(0/10 0-23 ? * SAT,SUN *)
+            Description: Disparo de mensagem incial para o BOT de no-show no sábado
+            Enabled: True
+      RuntimeManagementConfig:
+        UpdateRuntimeOn: Auto
+
+  ProducaoSAMEncryptionDecryptionWApp:
+    Type: AWS::Serverless::Function
+    DeletionPolicy: RetainExceptOnCreate
+    Properties:
+      FunctionName: producao_SAM_EncryptionDecryptionWApp
+      CodeUri: EncryptionDecryptionWApp/
+      Description: ''
+      MemorySize: 1024
+      Timeout: 600
+      Handler: lambda_function.lambda_handler
+      Runtime: python3.11
+      Architectures:
+        - x86_64
+      EphemeralStorage:
+        Size: 512
+      Environment:
+        Variables:
+          Variavel: Valor
+      EventInvokeConfig:
+        MaximumEventAgeInSeconds: 21600
+        MaximumRetryAttempts: 2
+      Layers:
+        - >-
+          arn:aws:lambda:us-east-1:770693421928:layer:Klayers-p311-cryptography:10
+      PackageType: Zip
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: '*'
+            - Sid: BotGPTLambda
+              Effect: Allow
+              Action:
+                - ec2:CreateNetworkInterface
+                - ec2:DescribeInstances
+                - ec2:DescribeNetworkInterfaces
+                - ec2:DeleteNetworkInterface
+                - ec2:AttachNetworkInterface
+                - lambda:ListFunctionEventInvokeConfigs
+                - lambda:GetFunctionEventInvokeConfig
+                - lambda:DeleteFunctionEventInvokeConfig
+                - lambda:InvokeAsync
+                - lambda:InvokeFunction
+                - lambda:InvokeFunctionUrl
+                - lambda:PutFunctionEventInvokeConfig
+                - lambda:UpdateFunctionEventInvokeConfig
+              Resource: '*'
+      SnapStart:
+        ApplyOn: None
+      RuntimeManagementConfig:
+        UpdateRuntimeOn: Auto
+
+  ProducaoSAMEnviaDisparoWApp:
+    Type: AWS::Serverless::Function
+    DeletionPolicy: RetainExceptOnCreate
+    Properties:
+      FunctionName: producao_SAM_EnviaDisparoWApp
+      CodeUri: EnviaDisparoWApp/
+      Description: ''
+      MemorySize: 500
+      Timeout: 900
+      Handler: lambda_function.lambda_handler
+      Runtime: python3.11
+      Architectures:
+        - arm64
+      EphemeralStorage:
+        Size: 512
+      EventInvokeConfig:
+        MaximumEventAgeInSeconds: 21600
+        MaximumRetryAttempts: 2
+      Layers:
+        - !Ref ProducaoSAMCodigoComumWApp
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_DependenciesWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_OpenAIWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:336392948345:layer:AWSSDKPandas-Python311-Arm64:16
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_SQLAlchemyWApp:1
+      PackageType: Zip
+      Policies:
+        - Statement:
+            - Sid: BotGPTLambda
+              Effect: Allow
+              Action:
+                - ec2:CreateNetworkInterface
+                - ec2:DescribeInstances
+                - ec2:DescribeNetworkInterfaces
+                - ec2:DeleteNetworkInterface
+                - ec2:AttachNetworkInterface
+                - lambda:ListFunctionEventInvokeConfigs
+                - lambda:GetFunctionEventInvokeConfig
+                - lambda:DeleteFunctionEventInvokeConfig
+                - lambda:InvokeAsync
+                - lambda:InvokeFunction
+                - lambda:InvokeFunctionUrl
+                - lambda:PutFunctionEventInvokeConfig
+                - lambda:UpdateFunctionEventInvokeConfig
+              Resource: '*'
+            - Action:
+                - sqs:*
+              Effect: Allow
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: '*'
+      SnapStart:
+        ApplyOn: None
+      RuntimeManagementConfig:
+        UpdateRuntimeOn: Auto  
+  
+  ProducaoSAMEnviaPSD2:
+    Type: AWS::Serverless::Function
+    DeletionPolicy: RetainExceptOnCreate
+    Properties:
+      FunctionName: producao_SAM_EnviaPSD2
+      CodeUri: EnviaPSD2/
+      Description: ''
+      MemorySize: 128
+      Timeout: 300
+      Handler: lambda_function.lambda_handler
+      Runtime: python3.11
+      Architectures:
+        - arm64
+      EphemeralStorage:
+        Size: 512
+      Environment:
+        Variables:
+          DB_DATABASE: chatbot_V2
+          DB_HOST: >-
+            ls-403f490e9b5b5655c80c0d5d8061bd0baad36d11.ckr1nz432eyx.us-east-2.rds.amazonaws.com
+          DB_PASSWORD: q`Gd6:=cSB:M[CLdY)S|hf&oelMa8,;!
+          DB_USERNAME: producao_enviaPsd2
+          ID_AUTOR: '2'
+          ID_HSM: ia_reiniciar_conversa
+          ID_HSM_REMARKETING: ia_reiniciar_conversa_v2
+          REMARKETING: '16'
+          URL_DIALOG_MESSAGE: https://waba-v2.360dialog.io/messages
+      EventInvokeConfig:
+        MaximumEventAgeInSeconds: 21600
+        MaximumRetryAttempts: 2
+      Layers:
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_PyMySQLWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_RequestsWApp:1
+      PackageType: Zip
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: '*'
+      SnapStart:
+        ApplyOn: None
+      RuntimeManagementConfig:
+        UpdateRuntimeOn: Auto
+
+  ProducaoSAMEnviaRepescagemWApp:
+    Type: AWS::Serverless::Function
+    DeletionPolicy: RetainExceptOnCreate
+    Properties:
+      FunctionName: producao_SAM_EnviaRepescagemWApp
+      CodeUri: EnviaRepescagemWApp/
+      Description: ''
+      MemorySize: 256
+      Timeout: 900
+      Handler: lambda_function.lambda_handler
+      Runtime: python3.11
+      Architectures:
+        - arm64
+      EphemeralStorage:
+        Size: 512
+      EventInvokeConfig:
+        MaximumEventAgeInSeconds: 21600
+        MaximumRetryAttempts: 2
+      Layers:
+        - !Ref ProducaoSAMCodigoComumWApp
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_DependenciesWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_OpenAIWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:336392948345:layer:AWSSDKPandas-Python311-Arm64:16
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_SQLAlchemyWApp:1
+      PackageType: Zip
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: '*'
+            - Sid: BotGPTLambda
+              Effect: Allow
+              Action:
+                - ec2:CreateNetworkInterface
+                - ec2:DescribeInstances
+                - ec2:DescribeNetworkInterfaces
+                - ec2:DeleteNetworkInterface
+                - ec2:AttachNetworkInterface
+                - lambda:ListFunctionEventInvokeConfigs
+                - lambda:GetFunctionEventInvokeConfig
+                - lambda:DeleteFunctionEventInvokeConfig
+                - lambda:InvokeAsync
+                - lambda:InvokeFunction
+                - lambda:InvokeFunctionUrl
+                - lambda:PutFunctionEventInvokeConfig
+                - lambda:UpdateFunctionEventInvokeConfig
+              Resource: '*'
+            - Action:
+                - sqs:*
+              Effect: Allow
+              Resource: '*'
+      SnapStart:
+        ApplyOn: None
+      RuntimeManagementConfig:
+        UpdateRuntimeOn: Auto
+
+  ProducaoSAMFlowsWApp:
+    Type: AWS::Serverless::Function
+    DeletionPolicy: RetainExceptOnCreate
+    Properties:
+      FunctionName: producao_SAM_FlowsWApp
+      CodeUri: FlowsWApp/
+      Description: ''
+      MemorySize: 1024
+      Timeout: 900
+      Handler: lambda_function.lambda_handler
+      Runtime: python3.11
+      Architectures:
+        - x86_64
+      EphemeralStorage:
+        Size: 512
+      EventInvokeConfig:
+        MaximumEventAgeInSeconds: 21600
+        MaximumRetryAttempts: 2
+      Layers:
+        - !Ref ProducaoSAMCodigoComumWApp
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_DependenciesFlows:1
+        - >-
+          arn:aws:lambda:us-east-1:336392948345:layer:AWSSDKPandas-Python311:16
+      PackageType: Zip
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: '*'
+            - Sid: BotGPTLambda
+              Effect: Allow
+              Action:
+                - ec2:CreateNetworkInterface
+                - ec2:DescribeInstances
+                - ec2:DescribeNetworkInterfaces
+                - ec2:DeleteNetworkInterface
+                - ec2:AttachNetworkInterface
+                - lambda:ListFunctionEventInvokeConfigs
+                - lambda:GetFunctionEventInvokeConfig
+                - lambda:DeleteFunctionEventInvokeConfig
+                - lambda:InvokeAsync
+                - lambda:InvokeFunction
+                - lambda:InvokeFunctionUrl
+                - lambda:PutFunctionEventInvokeConfig
+                - lambda:UpdateFunctionEventInvokeConfig
+              Resource: '*'
+      SnapStart:
+        ApplyOn: None
+      RuntimeManagementConfig:
+        UpdateRuntimeOn: Auto
+
+  ProducaoSAMGeraRespostaWApp:
+    Type: AWS::Serverless::Function
+    DeletionPolicy: RetainExceptOnCreate
+    Properties:
+      FunctionName: producao_SAM_GeraRespostaWApp
+      CodeUri: GeraRespostaWApp/
+      Description: ''
+      MemorySize: 1024
+      Timeout: 900
+      Handler: lambda_function.lambda_handler
+      Runtime: python3.11
+      Architectures:
+        - arm64
+      EphemeralStorage:
+        Size: 512
+      EventInvokeConfig:
+        MaximumEventAgeInSeconds: 21600
+        MaximumRetryAttempts: 2
+      Layers:
+        - !Ref ProducaoSAMCodigoComumWApp
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_DependenciesWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_OpenAIWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:336392948345:layer:AWSSDKPandas-Python311-Arm64:16
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_SQLAlchemyWApp:1
+      PackageType: Zip
+      Policies:
+        - Statement:
+            - Sid: BotGPTLambda
+              Effect: Allow
+              Action: 
+                - ec2:CreateNetworkInterface
+                - ec2:DescribeInstances
+                - ec2:DescribeNetworkInterfaces
+                - ec2:DeleteNetworkInterface
+                - ec2:AttachNetworkInterface
+                - lambda:ListFunctionEventInvokeConfigs
+                - lambda:GetFunctionEventInvokeConfig
+                - lambda:DeleteFunctionEventInvokeConfig
+                - lambda:InvokeAsync
+                - lambda:InvokeFunction
+                - lambda:InvokeFunctionUrl
+                - lambda:PutFunctionEventInvokeConfig
+                - lambda:UpdateFunctionEventInvokeConfig
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: '*'
+      SnapStart:
+        ApplyOn: None
+      RuntimeManagementConfig:
+        UpdateRuntimeOn: Auto
+
+  ProducaoSAMLogicaEncerramentoWApp:
+    Type: AWS::Serverless::Function
+    DeletionPolicy: RetainExceptOnCreate
+    Properties:
+      FunctionName: producao_SAM_LogicaEncerramentoWApp
+      CodeUri: LogicaEncerramentoWApp/
+      Description: ''
+      MemorySize: 512
+      Timeout: 900
+      Handler: lambda_function.lambda_handler
+      Runtime: python3.11
+      Architectures:
+      - arm64
+      EphemeralStorage:
+        Size: 512
+      EventInvokeConfig:
+        MaximumEventAgeInSeconds: 21600
+        MaximumRetryAttempts: 2
+      Layers:
+        - !Ref ProducaoSAMCodigoComumWApp
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_DependenciesWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_OpenAIWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:336392948345:layer:AWSSDKPandas-Python311-Arm64:16
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_SQLAlchemyWApp:1
+      PackageType: Zip
+      Policies:
+        - Statement:
+            - Sid: BotGPTLambda
+              Effect: Allow
+              Action: 
+                - ec2:CreateNetworkInterface
+                - ec2:DescribeInstances
+                - ec2:DescribeNetworkInterfaces
+                - ec2:DeleteNetworkInterface
+                - ec2:AttachNetworkInterface
+                - lambda:ListFunctionEventInvokeConfigs
+                - lambda:GetFunctionEventInvokeConfig
+                - lambda:DeleteFunctionEventInvokeConfig
+                - lambda:InvokeAsync
+                - lambda:InvokeFunction
+                - lambda:InvokeFunctionUrl
+                - lambda:PutFunctionEventInvokeConfig
+                - lambda:UpdateFunctionEventInvokeConfig
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: '*'
+      SnapStart:
+        ApplyOn: None
+      RuntimeManagementConfig:
+        UpdateRuntimeOn: Auto
+
+  ProducaoSAMPosProcessamentoDisparoWApp:
+    Type: AWS::Serverless::Function
+    DeletionPolicy: RetainExceptOnCreate
+    Properties:
+      FunctionName: producao_SAM_PosProcessamentoDisparoWApp
+      CodeUri: PosProcessamentoDisparoWApp/
+      Description: ''
+      MemorySize: 256
+      Timeout: 900
+      Handler: lambda_function.lambda_handler
+      Runtime: python3.11
+      Architectures:
+        - arm64
+      EphemeralStorage:
+        Size: 512
+      EventInvokeConfig:
+        MaximumEventAgeInSeconds: 21600
+        MaximumRetryAttempts: 2
+      Layers:
+        - !Ref ProducaoSAMCodigoComumWApp
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_DependenciesWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_OpenAIWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:336392948345:layer:AWSSDKPandas-Python311-Arm64:16
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_SQLAlchemyWApp:1
+      PackageType: Zip
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: '*'
+            - Sid: BotGPTLambda
+              Effect: Allow
+              Action:
+                - ec2:CreateNetworkInterface
+                - ec2:DescribeInstances
+                - ec2:DescribeNetworkInterfaces
+                - ec2:DeleteNetworkInterface
+                - ec2:AttachNetworkInterface
+                - lambda:ListFunctionEventInvokeConfigs
+                - lambda:GetFunctionEventInvokeConfig
+                - lambda:DeleteFunctionEventInvokeConfig
+                - lambda:InvokeAsync
+                - lambda:InvokeFunction
+                - lambda:InvokeFunctionUrl
+                - lambda:PutFunctionEventInvokeConfig
+                - lambda:UpdateFunctionEventInvokeConfig
+              Resource: '*'
+            - Action:
+                - sqs:*
+              Effect: Allow
+              Resource: '*'
+      SnapStart:
+        ApplyOn: None
+      Events:
+        ProducaoSQSSAMPosProcessamentoDisparoWApp:
+          Type: SQS
+          Properties:
+            Queue: arn:aws:sqs:us-east-1:191246610649:producao_SAM_PosProcessamentoDisparoWApp.fifo
+            BatchSize: 1
+      RuntimeManagementConfig:
+        UpdateRuntimeOn: Auto
+
+  ProducaoSAMProcessaMensagemWApp:
+    Type: AWS::Serverless::Function 
+    DeletionPolicy: RetainExceptOnCreate
+    Properties:
+      FunctionName: producao_SAM_ProcessaMensagemWApp
+      CodeUri: ProcessaMensagemWApp/
+      Description: ''
+      MemorySize: 512
+      Timeout: 600
+      Handler: lambda_function.lambda_handler
+      Runtime: python3.11
+      Architectures:
+      - arm64
+      EphemeralStorage:
+        Size: 512
+      EventInvokeConfig:
+        MaximumEventAgeInSeconds: 21600
+        MaximumRetryAttempts: 2
+      Layers:
+        - !Ref ProducaoSAMCodigoComumWApp
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_DependenciesWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_OpenAIWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:336392948345:layer:AWSSDKPandas-Python311-Arm64:16
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_SQLAlchemyWApp:1
+      PackageType: Zip
+      Policies:
+        - Statement:
+            - Sid: BotGPTLambda
+              Effect: Allow
+              Action: 
+                - ec2:CreateNetworkInterface
+                - ec2:DescribeInstances
+                - ec2:DescribeNetworkInterfaces
+                - ec2:DeleteNetworkInterface
+                - ec2:AttachNetworkInterface
+                - lambda:ListFunctionEventInvokeConfigs
+                - lambda:GetFunctionEventInvokeConfig
+                - lambda:DeleteFunctionEventInvokeConfig
+                - lambda:InvokeAsync
+                - lambda:InvokeFunction
+                - lambda:InvokeFunctionUrl
+                - lambda:PutFunctionEventInvokeConfig
+                - lambda:UpdateFunctionEventInvokeConfig
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: '*'
+            - Action:
+                - sqs:*
+              Effect: Allow
+              Resource: '*'
+      SnapStart:
+        ApplyOn: None      
+      Events:
+        ProducaoSQSSAMProcessaMensagemWApp:
+          Type: SQS
+          Properties:
+            Queue: arn:aws:sqs:us-east-1:191246610649:producao_SAM_ProcessaMensagemWApp.fifo
+            BatchSize: 1
+      RuntimeManagementConfig:
+        UpdateRuntimeOn: Auto
+
+  ProducaoSAMRecebeMensagemWApp:
+    Type: AWS::Serverless::Function
+    DeletionPolicy: RetainExceptOnCreate
+    Properties:
+      FunctionName: producao_SAM_RecebeMensagemWApp
+      CodeUri: RecebeMensagemWApp/
+      MemorySize: 512
+      Timeout: 300
+      Handler: lambda_function.lambda_handler
+      Runtime: python3.11
+      Architectures:
+      - arm64
+      EphemeralStorage:
+        Size: 512
+      EventInvokeConfig:
+        MaximumEventAgeInSeconds: 21600
+        MaximumRetryAttempts: 2
+      Layers:
+        - !Ref ProducaoSAMCodigoComumWApp
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_DependenciesWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_OpenAIWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:336392948345:layer:AWSSDKPandas-Python311-Arm64:16
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_SQLAlchemyWApp:1
+      PackageType: Zip
+      Policies:
+        - Statement:
+            - Sid: BotGPTLambda
+              Effect: Allow
+              Action: 
+                - ec2:CreateNetworkInterface
+                - ec2:DescribeInstances
+                - ec2:DescribeNetworkInterfaces
+                - ec2:DeleteNetworkInterface
+                - ec2:AttachNetworkInterface
+                - lambda:ListFunctionEventInvokeConfigs
+                - lambda:GetFunctionEventInvokeConfig
+                - lambda:DeleteFunctionEventInvokeConfig
+                - lambda:InvokeAsync
+                - lambda:InvokeFunction
+                - lambda:InvokeFunctionUrl
+                - lambda:PutFunctionEventInvokeConfig
+                - lambda:UpdateFunctionEventInvokeConfig
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: '*'
+            - Action:
+                - sqs:*
+              Effect: Allow
+              Resource: '*'
+      SnapStart:
+        ApplyOn: None
+      Events:
+        ProducaoSQSSAMRecebeMensagemWApp:
+          Type: SQS
+          Properties:
+            Queue: arn:aws:sqs:us-east-1:191246610649:producao_SAM_RecebeMensagemWApp.fifo
+            BatchSize: 1
+      RuntimeManagementConfig:
+        UpdateRuntimeOn: Auto
+
+  ProducaoSAMRecebePOSTDialogWApp:
+    Type: AWS::Serverless::Function
+    DeletionPolicy: RetainExceptOnCreate
+    Properties:
+      FunctionName: producao_SAM_RecebePOSTDialogWApp
+      CodeUri: RecebePOSTDialogWApp/
+      Description: ''
+      MemorySize: 1024
+      Timeout: 900
+      Handler: lambda_function.lambda_handler
+      Runtime: python3.11
+      Architectures:
+        - arm64
+      EphemeralStorage:
+        Size: 1024
+      Environment:
+        Variables:
+          urlSQS_producao_SAM_RecebeMensagemWApp: >-
+            https://sqs.us-east-1.amazonaws.com/191246610649/producao_SAM_RecebeMensagemWApp.fifo
+          urlSQS_producao_SAM_RecebeStatusWApp: >-
+            https://sqs.us-east-1.amazonaws.com/191246610649/producao_SAM_RecebeStatusWApp.fifo
+      EventInvokeConfig:
+        MaximumEventAgeInSeconds: 21600
+        MaximumRetryAttempts: 2
+      FunctionUrlConfig:
+        AuthType: AWS_IAM
+        InvokeMode: BUFFERED
+      Layers:
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_DependenciesWApp:1
+      PackageType: Zip
+      Policies:
+        - Statement:
+            - Sid: BotGPTLambda
+              Effect: Allow
+              Action:
+                - ec2:CreateNetworkInterface
+                - ec2:DescribeInstances
+                - ec2:DescribeNetworkInterfaces
+                - ec2:DeleteNetworkInterface
+                - ec2:AttachNetworkInterface
+                - lambda:ListFunctionEventInvokeConfigs
+                - lambda:GetFunctionEventInvokeConfig
+                - lambda:DeleteFunctionEventInvokeConfig
+                - lambda:InvokeAsync
+                - lambda:InvokeFunction
+                - lambda:InvokeFunctionUrl
+                - lambda:PutFunctionEventInvokeConfig
+                - lambda:UpdateFunctionEventInvokeConfig
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: '*'
+            - Action:
+                - sqs:*
+              Effect: Allow
+              Resource: '*'
+      SnapStart:
+        ApplyOn: None
+      RuntimeManagementConfig:
+        UpdateRuntimeOn: Auto
+
+  ProducaoSAMRecebeStatusWApp:
+    Type: AWS::Serverless::Function
+    DeletionPolicy: RetainExceptOnCreate
+    Properties:
+      FunctionName: producao_SAM_RecebeStatusWApp
+      CodeUri: RecebeStatusWApp/
+      Description: ''
+      MemorySize: 128
+      Timeout: 303
+      Handler: lambda_function.lambda_handler
+      Runtime: python3.11
+      Architectures:
+        - arm64
+      EphemeralStorage:
+        Size: 512
+      EventInvokeConfig:
+        MaximumEventAgeInSeconds: 21600
+        MaximumRetryAttempts: 2
+      Layers:
+        - !Ref ProducaoSAMCodigoComumWApp
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_DependenciesWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:336392948345:layer:AWSSDKPandas-Python311-Arm64:16
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_SQLAlchemyWApp:1
+      PackageType: Zip
+      Policies:
+        - Statement:
+            - Sid: BotGPTLambda
+              Effect: Allow
+              Action:
+                - ec2:CreateNetworkInterface
+                - ec2:DescribeInstances
+                - ec2:DescribeNetworkInterfaces
+                - ec2:DeleteNetworkInterface
+                - ec2:AttachNetworkInterface
+                - lambda:ListFunctionEventInvokeConfigs
+                - lambda:GetFunctionEventInvokeConfig
+                - lambda:DeleteFunctionEventInvokeConfig
+                - lambda:InvokeAsync
+                - lambda:InvokeFunction
+                - lambda:InvokeFunctionUrl
+                - lambda:PutFunctionEventInvokeConfig
+                - lambda:UpdateFunctionEventInvokeConfig
+              Resource: '*'
+            - Action:
+                - sqs:*
+              Effect: Allow
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: '*'
+      SnapStart:
+        ApplyOn: None
+      Events:
+        ProducaoSQSSAMRecebeStatusWApp:
+          Type: SQS
+          Properties:
+            Queue: arn:aws:sqs:us-east-1:191246610649:producao_SAM_RecebeStatusWApp.fifo
+            BatchSize: 10
+      RuntimeManagementConfig:
+        UpdateRuntimeOn: Auto
+
+  ProducaoSAMRepescagemWApp:
+    Type: AWS::Serverless::Function
+    DeletionPolicy: RetainExceptOnCreate
+    Properties:
+      FunctionName: producao_SAM_RepescagemWApp
+      CodeUri: RepescagemWApp/
+      Description: ''
+      MemorySize: 1024
+      Timeout: 900
+      Handler: lambda_function.lambda_handler
+      Runtime: python3.11
+      Architectures:
+        - arm64
+      EphemeralStorage:
+        Size: 512
+      EventInvokeConfig:
+        MaximumEventAgeInSeconds: 21600
+        MaximumRetryAttempts: 0
+      Layers:
+        - !Ref ProducaoSAMCodigoComumWApp
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_DependenciesWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_OpenAIWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:336392948345:layer:AWSSDKPandas-Python311-Arm64:16
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_SQLAlchemyWApp:1
+      PackageType: Zip
+      Policies:
+        - Statement:
+            - Sid: BotGPTLambda
+              Effect: Allow
+              Action:
+                - ec2:CreateNetworkInterface
+                - ec2:DescribeInstances
+                - ec2:DescribeNetworkInterfaces
+                - ec2:DeleteNetworkInterface
+                - ec2:AttachNetworkInterface
+                - lambda:ListFunctionEventInvokeConfigs
+                - lambda:GetFunctionEventInvokeConfig
+                - lambda:DeleteFunctionEventInvokeConfig
+                - lambda:InvokeAsync
+                - lambda:InvokeFunction
+                - lambda:InvokeFunctionUrl
+                - lambda:PutFunctionEventInvokeConfig
+                - lambda:UpdateFunctionEventInvokeConfig
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: '*'
+            - Action:
+                - sqs:*
+              Effect: Allow
+              Resource: '*'
+      SnapStart:
+        ApplyOn: None
+      Events:
+        Repescagem:
+          Type: Schedule
+          Properties:
+            Schedule: cron(0/20 10-23 ? * MON-FRI *)
+            Description: Repescagem de clientes
+            Enabled: True
+        RepescagemSabado:
+          Type: Schedule
+          Properties:
+            Schedule: cron(0/20 10-23 ? * SAT,SUN *)
+            Description: Repescagem de clientes no sábado
+            Enabled: True
+      RuntimeManagementConfig:
+        UpdateRuntimeOn: Auto
+
+  ProducaoSAMStatusReadEnviaMensagemWApp:
+    Type: AWS::Serverless::Function
+    DeletionPolicy: RetainExceptOnCreate
+    Properties:
+      FunctionName: producao_SAM_StatusReadEnviaMensagemWApp
+      CodeUri: StatusReadEnviaMensagemWApp/
+      Description: ''
+      MemorySize: 128
+      Timeout: 303
+      Handler: lambda_function.lambda_handler
+      Runtime: python3.11
+      Architectures:
+        - arm64
+      EphemeralStorage:
+        Size: 512
+      EventInvokeConfig:
+        MaximumEventAgeInSeconds: 21600
+        MaximumRetryAttempts: 2
+      Layers:
+        - !Ref ProducaoSAMCodigoComumWApp
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_DependenciesWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_OpenAIWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:336392948345:layer:AWSSDKPandas-Python311-Arm64:16
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_SQLAlchemyWApp:1
+      PackageType: Zip
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: '*'
+            - Sid: BotGPTLambda
+              Effect: Allow
+              Action:
+                - ec2:CreateNetworkInterface
+                - ec2:DescribeInstances
+                - ec2:DescribeNetworkInterfaces
+                - ec2:DeleteNetworkInterface
+                - ec2:AttachNetworkInterface
+                - lambda:ListFunctionEventInvokeConfigs
+                - lambda:GetFunctionEventInvokeConfig
+                - lambda:DeleteFunctionEventInvokeConfig
+                - lambda:InvokeAsync
+                - lambda:InvokeFunction
+                - lambda:InvokeFunctionUrl
+                - lambda:PutFunctionEventInvokeConfig
+                - lambda:UpdateFunctionEventInvokeConfig
+              Resource: '*'
+            - Action:
+                - sqs:*
+              Effect: Allow
+              Resource: '*'
+      SnapStart:
+        ApplyOn: None
+      Events:
+        ProducaoSQSSAMStatusReadEnviaMensagemWApp:
+          Type: SQS
+          Properties:
+            Queue: arn:aws:sqs:us-east-1:191246610649:producao_SAM_StatusReadEnviaMensagemWApp.fifo
+            BatchSize: 1
+      RuntimeManagementConfig:
+        UpdateRuntimeOn: Auto
+
+  ProducaoSAMTbLogContatosBdWApp:
+    Type: AWS::Serverless::Function
+    DeletionPolicy: RetainExceptOnCreate
+    Properties:
+      FunctionName: producao_SAM_TbLogContatosBd
+      CodeUri: TbLogContatosBdWApp/
+      Description: ''
+      MemorySize: 128
+      Timeout: 900
+      Handler: lambda_function.lambda_handler
+      Runtime: python3.11
+      Architectures:
+        - arm64
+      EphemeralStorage:
+        Size: 512
+      EventInvokeConfig:
+        MaximumEventAgeInSeconds: 21600
+        MaximumRetryAttempts: 2
+      Layers:
+        - !Ref ProducaoSAMCodigoComumWApp
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_DependenciesWApp:1
+        - >-
+          arn:aws:lambda:us-east-1:336392948345:layer:AWSSDKPandas-Python311-Arm64:16
+        - >-
+          arn:aws:lambda:us-east-1:191246610649:layer:producao_SAM_SQLAlchemyWApp:1
+      PackageType: Zip
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: '*'
+      SnapStart:
+        ApplyOn: None
+      Events:
+        PopularTabelaRankingContatosBD:
+          Type: Schedule
+          Properties:
+            Schedule: cron(0 12 ? * MON-SAT *)
+            Description: Popula tabela de prioridade na requisição de dados do banco de dados CRM
+            Enabled: True
+      RuntimeManagementConfig:
+        UpdateRuntimeOn: Auto
+
+  ProducaoSAMCodigoComumWApp:
+    Type: AWS::Serverless::LayerVersion
+    Properties:
+      ContentUri: ./_CodigoComumWApp
+      LayerName: producao_SAM_CodigoComumWApp
+      CompatibleRuntimes:
+        - python3.10
+        - python3.11
